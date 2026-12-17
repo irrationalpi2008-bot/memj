@@ -1,0 +1,44 @@
+# Arch Linux package, built from the git repo.
+# Fill in `url`, `source` and `license` before publishing to the AUR.
+
+pkgname=memj-git
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='A make/cargo/ninja jobserver that only starts new build jobs when there is RAM for them'
+arch=('x86_64' 'aarch64')
+url='https://github.com/OWNER/memj'
+license=('TODO')
+depends=('gcc-libs')
+makedepends=('cargo' 'git')
+provides=('memj')
+conflicts=('memj')
+source=("memj::git+$url.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd memj
+  printf '0.1.0.r%s.%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+prepare() {
+  cd memj
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd memj
+  cargo build --frozen --release
+}
+
+check() {
+  cd memj
+  cargo test --frozen
+}
+
+package() {
+  cd memj
+  install -Dm755 target/release/memj "$pkgdir/usr/bin/memj"
+  install -Dm644 contrib/memj.service "$pkgdir/usr/lib/systemd/user/memj.service"
+  sed -i 's|%h/.cargo/bin/memj|/usr/bin/memj|' "$pkgdir/usr/lib/systemd/user/memj.service"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/memj/README.md"
+}

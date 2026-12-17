@@ -1,0 +1,23 @@
+# Runs `memj --daemon` for your user session, so every build shares one
+# memory-aware jobserver.
+#
+#   install -Dm644 contrib/memj.service ~/.config/systemd/user/memj.service
+#   systemctl --user enable --now memj
+#
+# Then add to your shell config (fish):  memj --print-env fish | source
+#                          (bash/zsh):   eval "$(memj --print-env sh)"
+#
+# If memj isn't in ~/.cargo/bin, change ExecStart.
+
+[Unit]
+Description=memj shared build jobserver
+
+[Service]
+ExecStart=%h/.cargo/bin/memj --daemon
+Restart=on-failure
+# If the daemon was killed (e.g. by the OOM killer) it couldn't remove its
+# FIFO, and make blocks forever opening a FIFO nobody serves.
+ExecStopPost=rm -f %t/memj/jobserver.fifo %t/memj/daemon.pid
+
+[Install]
+WantedBy=default.target

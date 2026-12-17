@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        # Ubuntu's GNU Make predates the fifo jobserver (4.4), so these runs
+        # exercise memj's auto-detected pipe style. Tests that need make 4.4
+        # or ninja 1.13 skip themselves on older tools.
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: sudo apt-get install -y ninja-build make
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  # GNU Make 4.4 and ninja 1.13, so the fifo, daemon and ninja tests run
+  # instead of skipping themselves as they do on Ubuntu.
+  test-arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - run: pacman -Syu --noconfirm --needed rust gcc make ninja git
+      - uses: actions/checkout@v4
+      - run: make --version | head -1 && ninja --version
+      - run: cargo test

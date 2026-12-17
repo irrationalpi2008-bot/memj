@@ -1,0 +1,19 @@
+[package]
+name = "memj"
+version = "0.1.0"
+edition = "2024"
+description = "A make/cargo/ninja jobserver that only starts new build jobs when there is RAM for them"
+keywords = ["jobserver", "build", "make", "cargo", "memory"]
+categories = ["command-line-utilities", "development-tools::build-utils"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
