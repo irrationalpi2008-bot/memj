@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         # MiB left free once HOLD is taken. polars needs about 3 GiB.
-        free: [3000, 2000, 1200]
+        free: [3000, 2200, 1500]
         jobs: [4, 8]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -26,8 +26,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      # With swap on, the idle HOLD block is simply swapped out and the build
+      # never runs short.
       - name: Machine
-        run: nproc; free -h; swapon --show
+        run: sudo swapoff -a; nproc; free -h
       - name: Benchmark
         run: |
           avail=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
