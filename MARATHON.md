@@ -29,6 +29,7 @@
 ## Backlog
 - [ ] Tuning round 2 after the user's HOLD benchmark (read `~/.cache/memj-bench/memj-*.log`)
 - [ ] Step 3: README benchmark numbers + Status section, from real results only
+- [x] License: MIT OR Apache-2.0; PKGBUILD `url`/`license` and README install line filled in
 - [x] README example output refreshed from a real run (4×700M hogs, current build)
 
 - [x] bench/real.sh: `MEMJ_ARGS` env to pass extra flags (e.g. `--reserve 1G`) so tuning experiments don't need code changes
@@ -40,8 +41,8 @@
 - [x] `--style pipe` with cargo verified by hand (tokens used, no jobserver warnings)
 - [x] Warn at start when free memory is below reserve + one job; `-q` silences all warnings; `--help` lists `--daemon` in examples
 - [x] README Limits: SIGKILLed memj leaves paused jobs stopped (and how to free them)
-- [ ] (low) Jobs that fork without exec double-count shared copy-on-write pages in summed RSS; PSS via `smaps_rollup` for multi-process jobs. Rare in compiler builds (cc1/ld exec), so low priority
+- [x] Jobs that fork without exec are summed by PSS (`smaps_rollup`), so shared copy-on-write pages count once; unit-tested
 
 ## Needs human
 - Run `HOLD=… tools/memj/bench/real.sh` from ~/ME/Programming/projects after each tuning round (memory-pressure runs are not allowed from here). Pick HOLD so ~2 GiB stays free.
-- Commit (not asked yet), license choice, PKGBUILD `url`/`license`, publishing.
+- Publishing: repo description and topics, a release tag, AUR or crates.io.

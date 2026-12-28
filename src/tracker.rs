@@ -160,6 +160,40 @@ fn read_tree(root: i32) -> Option<HashMap<i32, Stat>> {
     Some(all)
 }
 
+fn rss(page: u64, pid: i32) -> u64 {
+    fs::read_to_string(format!("/proc/{pid}/statm"))
+        .ok()
+        .and_then(|s| s.split_whitespace().nth(1)?.parse::<u64>().ok())
+        .map_or(0, |pages| pages * page)
+}
+
+fn pss(pid: i32) -> Option<u64> {
+    let s = fs::read_to_string(format!("/proc/{pid}/smaps_rollup")).ok()?;
+    let line = s.lines().find_map(|l| l.strip_prefix("Pss:"))?;
+    Some(line.split_whitespace().next()?.parse::<u64>().ok()? * 1024)
+}
+
+/// A forked child that hasn't exec'd still has its parent's command line.
+fn forked_without_exec(pid: i32, ppid: i32) -> bool {
+    let argv = read_cmdline(pid);
+    !argv.is_empty() && argv == read_cmdline(ppid)
+}
+
+/// Memory used by the processes of one job. Summed RSS counts pages that
+/// forked processes share once per process, so those jobs are summed by PSS,
+/// which splits shared pages. PSS walks the page tables, so it isn't used
+/// otherwise.
+fn job_memory(page: u64, pids: &[i32], forked: bool) -> u64 {
+    pids.iter()
+        .map(|&pid| {
+            forked
+                .then(|| pss(pid))
+                .flatten()
+                .unwrap_or_else(|| rss(page, pid))
+        })
+        .sum()
+}
+
 fn read_cmdline(pid: i32) -> Vec<String> {
     fs::read(format!("/proc/{pid}/cmdline"))
         .map(|b| {
@@ -323,13 +357,6 @@ impl Tracker {
         }
     }
 
-    fn rss(&self, pid: i32) -> u64 {
-        fs::read_to_string(format!("/proc/{pid}/statm"))
-            .ok()
-            .and_then(|s| s.split_whitespace().nth(1)?.parse::<u64>().ok())
-            .map_or(0, |pages| pages * self.page)
-    }
-
     /// Re-reads the process tree. Returns the jobs that ended.
     pub fn scan(&mut self, hist: &History) -> Vec<Done> {
         // Wrapping a command, only memj's own descendants matter, and
@@ -378,7 +405,8 @@ impl Tracker {
 
         self.clients = tops.len();
         let mut live = HashSet::new();
-        let mut usage: HashMap<i32, (u64, Vec<i32>)> = HashMap::new();
+        // Per job: whether it forked without exec, and its processes.
+        let mut usage: HashMap<i32, (bool, Vec<i32>)> = HashMap::new();
         let mut queue: Vec<(&Stat, Option<i32>, Rc<str>)> = tops
             .into_iter()
             .map(|(s, p)| (s, None, Rc::from(p)))
@@ -402,7 +430,7 @@ impl Tracker {
             };
             if let Some(o) = owner {
                 let u = usage.entry(o).or_default();
-                u.0 += self.rss(st.pid);
+                u.0 |= st.pid != o && forked_without_exec(st.pid, st.ppid);
                 u.1.push(st.pid);
             }
             for c in children.get(&st.pid).into_iter().flatten() {
@@ -411,7 +439,8 @@ impl Tracker {
         }
 
         for (pid, j) in self.jobs.iter_mut() {
-            if let Some((rss, members)) = usage.remove(pid) {
+            if let Some((forked, members)) = usage.remove(pid) {
+                let rss = job_memory(self.page, &members, forked);
                 // Measured from the last time it counted as growing, so slow
                 // steady growth adds up instead of slipping under the bar.
                 if rss > j.grew_from + GROWTH {
@@ -693,6 +722,32 @@ mod tests {
         let _ = child.kill();
         let _ = child.wait();
         assert!(found, "sleep under sh not found");
+    }
+
+    #[test]
+    fn forked_jobs_count_shared_pages_once() {
+        let buf = std::hint::black_box(vec![1u8; 64 << 20]);
+        // SAFETY: the child only calls pause(), which is async-signal-safe.
+        let child = unsafe { libc::fork() };
+        assert!(child >= 0);
+        if child == 0 {
+            loop {
+                unsafe { libc::pause() };
+            }
+        }
+        let me = std::process::id() as i32;
+        let page = unsafe { libc::sysconf(libc::_SC_PAGESIZE) } as u64;
+        let is_fork = forked_without_exec(child, me);
+        let summed = job_memory(page, &[me, child], false);
+        let shared = job_memory(page, &[me, child], true);
+        unsafe {
+            libc::kill(child, libc::SIGKILL);
+            libc::waitpid(child, std::ptr::null_mut(), 0);
+        }
+        drop(buf);
+        assert!(is_fork);
+        assert!(summed >= 128 << 20, "{summed}");
+        assert!(shared < summed - (48 << 20), "{shared} of {summed}");
     }
 
     #[test]
