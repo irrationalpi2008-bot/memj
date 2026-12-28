@@ -133,6 +133,28 @@ memj adds no slowdown when memory is fine.
 
 The plain run is meant to overload memory, so save your work first.
 
+### Without swap
+
+On GitHub's `ubuntu-24.04` runners (4 CPUs, 16 GB), with swap off and `HOLD`
+leaving only a few GiB free (`.github/workflows/bench.yml`, one run of each):
+
+| free RAM | jobs | plain `cargo build` | memj, no history | memj, with history |
+| --- | --- | --- | --- | --- |
+| ~3.7 GiB | 4 | 329s | 355s | 349s |
+| ~3.7 GiB | 8 | 339s | 454s | 453s |
+| ~2.5 GiB | 4 | 456s | 455s | 493s |
+| ~2.5 GiB | 8 | VM shut down | 485s | 535s |
+| ~1.9 GiB | 4 | VM shut down | VM shut down | VM shut down |
+| ~1.9 GiB | 8 | VM shut down | 679s | 636s |
+
+Plain cargo finished 3 of the 6 cases and memj 5. The shutdowns are what
+running out of memory looks like on these runners, but a dead VM leaves no
+log to confirm it. Plain and memj ran on separate VMs, whose speed varies a
+lot, so don't read the differences in time as memj's cost.
+
+With swap on, memj never held a job back or paused one: the idle `HOLD` memory
+was swapped out, and every build had the room it needed.
+
 ## One budget for every build: `memj --daemon`
 
 Two builds in two terminals each think they own the machine. Run memj as a
@@ -243,7 +265,9 @@ fifo, so it needs make 4.4+ or ninja 1.13+; cargo works either way.
 
 ## Status
 
-Early. Tested with GNU Make 4.4, cargo 1.100 and ninja 1.13 on Linux 7.x.
+Early. Tested with GNU Make 4.4, cargo 1.100 and ninja 1.13 on Linux 7.x. It
+helps builds finish when memory is short, but it can't guarantee it (see the
+benchmark without swap).
 
 ## License
 

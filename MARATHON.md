@@ -27,9 +27,8 @@
 - [x] Found the bench's swap+ metric is mostly run order: plain runs first and pushes the idle HOLD block and apps into zram; later runs start with swap nearly full (old HOLD=6G: plain started at 5.0 GiB swap, memj runs at 11.3–11.9). Bench now records swap traffic (pswpout/pswpin) and runs plain again at the end
 
 ## Backlog
-- [ ] Tuning round 2 after the user's HOLD benchmark (read `~/.cache/memj-bench/memj-*.log`)
-- [ ] Step 3: README benchmark numbers + Status section, from real results only
-- [x] License: MIT OR Apache-2.0; PKGBUILD `url`/`license` and README install line filled in
+- [x] Cloud benchmark (`.github/workflows/bench.yml`, swap off, separate VMs), README numbers and Status. Plain finished 3/6 cases, memj 5/6
+- [ ] Tuning round 2: time cost of holding back and pausing needs plain and memj compared on the same VM; find why ~1.9 GiB free with -j4 still dies
 - [x] README example output refreshed from a real run (4×700M hogs, current build)
 
 - [x] bench/real.sh: `MEMJ_ARGS` env to pass extra flags (e.g. `--reserve 1G`) so tuning experiments don't need code changes
@@ -44,5 +43,4 @@
 - [x] Jobs that fork without exec are summed by PSS (`smaps_rollup`), so shared copy-on-write pages count once; unit-tested
 
 ## Needs human
-- Run `HOLD=… tools/memj/bench/real.sh` from ~/ME/Programming/projects after each tuning round (memory-pressure runs are not allowed from here). Pick HOLD so ~2 GiB stays free.
 - Publishing: repo description and topics, a release tag, AUR or crates.io.
