@@ -1,0 +1,47 @@
+name: Bench
+
+# Memory-pressure benchmark (bench/real.sh) on a throwaway VM, so it doesn't
+# have to freeze anyone's laptop. Push to a *-bench branch, or run by hand.
+on:
+  push:
+    branches: ['*-bench']
+  workflow_dispatch:
+    inputs:
+      memj_args:
+        description: extra memj flags, e.g. "--reserve 1G"
+        required: false
+
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix:
+        # MiB left free once HOLD is taken. polars needs about 3 GiB.
+        free: [3000, 2000, 1200]
+        jobs: [4, 8]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      MEMJ_ARGS: ${{ inputs.memj_args }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Machine
+        run: nproc; free -h; swapon --show
+      - name: Benchmark
+        run: |
+          avail=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
+          echo y | HOLD=$((avail - ${{ matrix.free }}))M bench/real.sh ${{ matrix.jobs }}
+      - name: Results
+        if: always()
+        run: |
+          cat ~/.cache/memj-bench/results.csv
+          sudo dmesg | grep -i 'out of memory' || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-free${{ matrix.free }}-j${{ matrix.jobs }}
+          path: |
+            ~/.cache/memj-bench/*.csv
+            ~/.cache/memj-bench/*.log
+            ~/.cache/memj-bench/*.mem
