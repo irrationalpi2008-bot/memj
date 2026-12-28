@@ -1,0 +1,53 @@
+name: Release
+
+# A v* tag builds static Linux binaries and publishes a GitHub release.
+# Run by hand to check the build without releasing.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.arch }}-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup target add "$TARGET"
+      - run: cargo build --release --locked --target "$TARGET"
+      - name: Package
+        run: |
+          name=memj-$TARGET
+          mkdir "$name"
+          cp "target/$TARGET/release/memj" contrib/memj.service README.md LICENSE-* "$name/"
+          "$name/memj" -- true
+          tar czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.arch }}
+          path: memj-*.tar.gz*
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" memj-* --repo "$GITHUB_REPOSITORY" --title "memj $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

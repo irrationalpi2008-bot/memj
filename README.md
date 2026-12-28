@@ -213,6 +213,17 @@ with its peak memory.
 
 ## Install
 
+Prebuilt static binaries for x86_64 and aarch64 are on the
+[releases page](https://github.com/irrationalpi2008-bot/memj/releases):
+
+```sh
+curl -L https://github.com/irrationalpi2008-bot/memj/releases/latest/download/memj-$(uname -m)-unknown-linux-musl.tar.gz | tar xz
+install -Dm755 memj-*/memj ~/.local/bin/memj
+```
+
+The included `memj.service` expects `~/.cargo/bin/memj`; edit its path if you
+install elsewhere. Or build from source:
+
 ```sh
 cargo install --git https://github.com/irrationalpi2008-bot/memj
 ```
