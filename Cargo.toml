@@ -2,6 +2,8 @@
 name = "memj"
 version = "0.1.0"
 edition = "2024"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/irrationalpi2008-bot/memj"
 description = "A make/cargo/ninja jobserver that only starts new build jobs when there is RAM for them"
 keywords = ["jobserver", "build", "make", "cargo", "memory"]
 categories = ["command-line-utilities", "development-tools::build-utils"]

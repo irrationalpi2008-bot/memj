@@ -192,7 +192,7 @@ with its peak memory.
 ## Install
 
 ```sh
-cargo install --git <this repo>
+cargo install --git https://github.com/irrationalpi2008-bot/memj
 ```
 
 Arch: `contrib/PKGBUILD` (also installs the systemd user service).
@@ -244,3 +244,10 @@ fifo, so it needs make 4.4+ or ninja 1.13+; cargo works either way.
 ## Status
 
 Early. Tested with GNU Make 4.4, cargo 1.100 and ninja 1.13 on Linux 7.x.
+
+## License
+
+[MIT](LICENSE-MIT) or [Apache 2.0](LICENSE-APACHE), at your option.
+
+Unless you say otherwise, any contribution you submit for inclusion in memj is
+dual licensed as above, without any additional terms or conditions.

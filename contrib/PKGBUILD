@@ -1,13 +1,12 @@
 # Arch Linux package, built from the git repo.
-# Fill in `url`, `source` and `license` before publishing to the AUR.
 
 pkgname=memj-git
 pkgver=0.1.0
 pkgrel=1
 pkgdesc='A make/cargo/ninja jobserver that only starts new build jobs when there is RAM for them'
 arch=('x86_64' 'aarch64')
-url='https://github.com/OWNER/memj'
-license=('TODO')
+url='https://github.com/irrationalpi2008-bot/memj'
+license=('MIT OR Apache-2.0')
 depends=('gcc-libs')
 makedepends=('cargo' 'git')
 provides=('memj')
@@ -40,5 +39,6 @@ package() {
   install -Dm755 target/release/memj "$pkgdir/usr/bin/memj"
   install -Dm644 contrib/memj.service "$pkgdir/usr/lib/systemd/user/memj.service"
   sed -i 's|%h/.cargo/bin/memj|/usr/bin/memj|' "$pkgdir/usr/lib/systemd/user/memj.service"
+  install -Dm644 LICENSE-MIT "$pkgdir/usr/share/licenses/$pkgname/LICENSE-MIT"
   install -Dm644 README.md "$pkgdir/usr/share/doc/memj/README.md"
 }
