@@ -19,10 +19,14 @@ jobs:
         # MiB left free once HOLD is taken. polars needs about 3 GiB.
         free: [3000, 2200, 1500]
         jobs: [4, 8]
+        # A plain build that runs out of memory can take the whole VM with it,
+        # so memj gets its own.
+        runs: [plain, memj-first memj-learned]
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 40
     env:
       MEMJ_ARGS: ${{ inputs.memj_args }}
+      RUNS: ${{ matrix.runs }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -42,7 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: bench-free${{ matrix.free }}-j${{ matrix.jobs }}
+          name: bench-free${{ matrix.free }}-j${{ matrix.jobs }}-${{ matrix.runs }}
           path: |
             ~/.cache/memj-bench/*.csv
             ~/.cache/memj-bench/*.log

@@ -25,6 +25,7 @@
 #   DEPS     dependencies to build (default: polars with lazy, a heavy build)
 #   PROFILE  cargo profile (default: release)
 #   MEMJ_ARGS  extra memj flags for both memj runs, e.g. "--reserve 1G"
+#   RUNS     which of the four runs to do, e.g. "memj-first memj-learned"
 #   HOLD     memory to tie up for the whole benchmark, e.g. 5G, to act like
 #            a browser and editor already using most of your RAM. Every run
 #            gets the same squeeze. Pick it so that free RAM minus HOLD is
@@ -115,6 +116,7 @@ fi
 
 measure() {
     local name=$1; shift
+    [[ -z ${RUNS:-} || " $RUNS " == *" ${name%%[+[]*} "* ]] || return 0
     rm -rf target
     sleep 10 # let memory settle after the last run
     local log="$work/$name.mem" swap0 some0 full0 out0 in0 start end status=0
